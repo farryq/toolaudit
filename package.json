@@ -1,0 +1,53 @@
+{
+  "name": "@farryq/toolaudit",
+  "version": "0.1.0",
+  "description": "Zero-dependency static security analyzer for AI Agent tool handlers & MCP server source code (TS/JS/Python) — catches shell injection, eval/exec, path traversal, missing fetch timeouts, hardcoded keys & SQLi.",
+  "type": "module",
+  "license": "MIT",
+  "author": "farryq",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farryq/toolaudit.git"
+  },
+  "homepage": "https://github.com/farryq/toolaudit#readme",
+  "bugs": {
+    "url": "https://github.com/farryq/toolaudit/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "mcp",
+    "tool-calling",
+    "security",
+    "static-analysis",
+    "sast",
+    "sarif",
+    "prompt-injection",
+    "ci",
+    "cli"
+  ],
+  "bin": {
+    "toolaudit": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}
