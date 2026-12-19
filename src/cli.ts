@@ -25,7 +25,31 @@ function argVal(args: string[], flag: string): string | undefined {
   return i >= 0 ? args[i + 1] : undefined;
 }
 
-function runDemo(isJson: boolean, isSarif: boolean, isMarkdown = false): void {
+function parseIgnoreRules(args: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--ignore-rule" && args[i + 1]) {
+      for (const p of args[i + 1].split(",")) {
+        const trimmed = p.trim();
+        if (trimmed) out.push(trimmed);
+      }
+    }
+  }
+  return out;
+}
+
+function writeOrPrint(content: string, outPath?: string): void {
+  if (outPath) {
+    const dest = path.resolve(outPath);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content + "\n", "utf8");
+    console.log(`Wrote toolaudit report to ${outPath}`);
+  } else {
+    console.log(content);
+  }
+}
+
+function runDemo(isJson: boolean, isSarif: boolean, isMarkdown = false, outPath?: string): void {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "toolaudit-demo-"));
   try {
     fs.writeFileSync(
@@ -44,14 +68,15 @@ function runDemo(isJson: boolean, isSarif: boolean, isMarkdown = false): void {
     );
     const report = scanToolSource(tmp);
     report.rootDir = "<demo-tools>";
-    console.log(
+    writeOrPrint(
       isSarif
         ? JSON.stringify(toSarif(report), null, 2)
         : isJson
           ? JSON.stringify(report, null, 2)
           : isMarkdown
             ? renderToolAuditMarkdown(report)
-            : renderToolAudit(report)
+            : renderToolAudit(report),
+      outPath
     );
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -61,24 +86,25 @@ function runDemo(isJson: boolean, isSarif: boolean, isMarkdown = false): void {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.includes("-h") || args.includes("--help")) {
-    console.log(`toolaudit v0.2.0 — Static security analyzer for AI Agent tool handlers & MCP servers
+    console.log(`toolaudit v0.3.0 — Static security analyzer for AI Agent tool handlers & MCP servers
 
 Usage:
-  toolaudit [dir] [--include-tests] [--min-score 80] [--ci] [--sarif] [--markdown] [--json]
+  toolaudit [dir] [--include-tests] [--ignore-rule TA004] [--min-score 80] [--ci] [--sarif] [--markdown] [--out <file>] [--json]
   toolaudit --init-ci [dir]
-  toolaudit --demo [--sarif] [--markdown] [--json]`);
+  toolaudit --demo [--sarif] [--markdown] [--out <file>] [--json]`);
     return;
   }
 
   const isJson = args.includes("--json");
   const isSarif = args.includes("--sarif");
   const isMarkdown = args.includes("--markdown");
+  const outPath = argVal(args, "--out");
   if (args.includes("--demo")) {
-    runDemo(isJson, isSarif, isMarkdown);
+    runDemo(isJson, isSarif, isMarkdown, outPath);
     return;
   }
 
-  const flagsWithValues = new Set(["--min-score"]);
+  const flagsWithValues = new Set(["--min-score", "--ignore-rule", "--out"]);
   const targetDir = args.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(args[i - 1] ?? "")) ?? ".";
 
   if (args.includes("--init-ci")) {
@@ -92,15 +118,19 @@ Usage:
   const minScoreRaw = argVal(args, "--min-score");
   const minScore = minScoreRaw && Number.isFinite(Number(minScoreRaw)) ? Number(minScoreRaw) : 80;
 
-  const report = scanToolSource(targetDir, { includeTests: args.includes("--include-tests") });
-  console.log(
+  const report = scanToolSource(targetDir, {
+    includeTests: args.includes("--include-tests"),
+    ignoreRules: parseIgnoreRules(args),
+  });
+  writeOrPrint(
     isSarif
       ? JSON.stringify(toSarif(report), null, 2)
       : isJson
         ? JSON.stringify(report, null, 2)
         : isMarkdown
           ? renderToolAuditMarkdown(report)
-          : renderToolAudit(report)
+          : renderToolAudit(report),
+    outPath
   );
 
   if (args.includes("--ci") && report.score < minScore) {

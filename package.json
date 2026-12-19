@@ -1,6 +1,6 @@
 {
   "name": "@farryq/toolaudit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency static security analyzer for AI Agent tool handlers & MCP server source code (TS/JS/Python) — catches shell injection, eval/exec, path traversal, missing fetch timeouts, hardcoded keys & SQLi.",
   "type": "module",
   "license": "MIT",

@@ -120,7 +120,11 @@ function walkFiles(dir: string, out: string[] = [], limit = 2000): string[] {
   return out;
 }
 
-export function scanToolSource(rootDir: string, options: { includeTests?: boolean } = {}): ToolAuditReport {
+export function scanToolSource(
+  rootDir: string,
+  options: { includeTests?: boolean; ignoreRules?: string[] } = {}
+): ToolAuditReport {
+  const ignoredPrefixes = (options.ignoreRules ?? []).map((r) => r.trim().toUpperCase()).filter(Boolean);
   const absRoot = path.resolve(rootDir);
   const allFiles = walkFiles(absRoot);
   const files = allFiles.filter((f) => {
@@ -154,6 +158,9 @@ export function scanToolSource(rootDir: string, options: { includeTests?: boolea
       if (/toolaudit-ignore/.test(line)) continue;
 
       for (const rule of RULES) {
+        if (ignoredPrefixes.some((p) => rule.id.toUpperCase() === p || rule.id.toUpperCase().startsWith(p + "-"))) {
+          continue;
+        }
         if (!rule.regex.test(line)) continue;
         if (rule.skipIf && rule.skipIf.test(lines.slice(i, i + 4).join(" "))) continue;
         findings.push({
