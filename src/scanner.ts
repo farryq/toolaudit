@@ -74,6 +74,27 @@ const RULES: RuleDef[] = [
     message: "SQL query appears to interpolate dynamic variables directly, risking SQL injection via tool arguments.",
     fix: "Use parameterized queries / prepared statements ($1, ?).",
   },
+  {
+    id: "TA007-SSRF-DYNAMIC-URL",
+    severity: "high",
+    regex: /\b(?:fetch|axios\.(?:get|post|request)|requests\.(?:get|post))\s*\(\s*(?:args\.|params\.|input\.|req\.query\.|req\.body\.)/,
+    message: "Outbound HTTP call passes unvalidated tool arguments directly as the target URL (SSRF risk).",
+    fix: "Allowlist hostnames/schemes and block private/link-local IPs (e.g. 169.254.169.254, 127.0.0.1, 10.0.0.0/8).",
+  },
+  {
+    id: "TA008-UNSAFE-DESERIALIZATION",
+    severity: "critical",
+    regex: /\b(?:pickle\.loads?\s*\(|yaml\.load\s*\([^,)]*\)|marshal\.loads?\s*\(|node-serialize)/,
+    message: "Unsafe deserialization inside a tool handler can lead to arbitrary code execution.",
+    fix: "Use json.loads() or yaml.safe_load() instead of pickle/unsafe yaml.load.",
+  },
+  {
+    id: "TA009-SYSTEM-PROMPT-CONCAT",
+    severity: "medium",
+    regex: /role\s*:\s*["']system["'][^}\n]{0,120}\$\{/,
+    message: "Dynamic variable interpolated directly into a system prompt message (indirect prompt injection risk).",
+    fix: "Keep system instructions strictly static and pass untrusted dynamic data in user/tool messages with clear delimiters.",
+  },
 ];
 
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", "coverage", ".venv", "__pycache__"]);
@@ -217,6 +238,24 @@ export function renderToolAudit(report: ToolAuditReport): string {
     lines.push(`  [${f.severity.toUpperCase().padEnd(8)}] ${f.ruleId} (${f.file}:${f.line}) — ${f.message}`);
     lines.push(`             Code: ${f.snippet}`);
     lines.push(`             Fix : ${f.fix}`);
+  }
+  return lines.join("\n");
+}
+
+export function renderToolAuditMarkdown(report: ToolAuditReport): string {
+  const lines = [
+    `### 🔬 toolaudit Security Report — **${report.score}/100 (Grade ${report.grade})**`,
+    "",
+    `Scanned **${report.filesScanned}** source file(s) · **${report.findings.length}** finding(s).`,
+    "",
+  ];
+  if (report.findings.length === 0) {
+    lines.push("Zero unsafe tool-handler patterns detected.");
+    return lines.join("\n");
+  }
+  lines.push("| Severity | Rule | Location | Issue |", "| :---: | :--- | :--- | :--- |");
+  for (const f of report.findings) {
+    lines.push(`| \`${f.severity.toUpperCase()}\` | \`${f.ruleId}\` | \`${f.file}:${f.line}\` | ${f.message} |`);
   }
   return lines.join("\n");
 }

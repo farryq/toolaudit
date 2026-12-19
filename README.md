@@ -12,8 +12,10 @@ Zero-dependency **static security analyzer for AI Agent tool handlers & MCP serv
 # Audit MCP server or tool handler source code in 1 second
 npx @farryq/toolaudit . --ci --min-score 80
 
-# Export SARIF 2.1.0 for GitHub Code Scanning
+# Export SARIF 2.1.0, Markdown PR table, or scaffold GitHub Actions CI
 npx @farryq/toolaudit . --sarif
+npx @farryq/toolaudit . --markdown
+npx @farryq/toolaudit --init-ci
 
 # Run built-in demo
 npx @farryq/toolaudit --demo
