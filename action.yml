@@ -1,0 +1,31 @@
+name: "toolaudit AI Tool Security Scanner"
+description: "Static security analyzer for AI Agent tool handlers & MCP servers (TS/JS/Python) with SARIF & Markdown output."
+author: "farryq"
+branding:
+  icon: "shield"
+  color: "red"
+inputs:
+  directory:
+    description: "Target directory to scan"
+    required: false
+    default: "."
+  min-score:
+    description: "Minimum passing security score (0-100)"
+    required: false
+    default: "80"
+  markdown-summary:
+    description: "Append Markdown security report to GITHUB_STEP_SUMMARY"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      run: |
+        if [ "${{ inputs.markdown-summary }}" = "true" ]; then
+          npx -y @farryq/toolaudit@0.4.0 "${{ inputs.directory }}" --markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+        npx -y @farryq/toolaudit@0.4.0 "${{ inputs.directory }}" --ci --min-score "${{ inputs.min-score }}"

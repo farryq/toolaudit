@@ -21,6 +21,16 @@ npx @farryq/toolaudit --init-ci
 npx @farryq/toolaudit --demo
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/toolaudit@v0.4.0
+  with:
+    directory: .
+    min-score: "80"
+    markdown-summary: "true"
+```
+
 ## License
 
 MIT © farryq
